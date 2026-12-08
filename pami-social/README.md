@@ -7,3 +7,7 @@ Painel, analisador e advisor de conteúdo para o TikTok e o Instagram da Pami. �
 - **Advisor**: diagnóstico automático, plano para os próximos 7 dias, banco de ganchos por pilar e estrategista de IA (quando aberto no Claude).
 
 Abra `index.html` no navegador para usar localmente. Os dados ficam no navegador (ou na sua conta, na versão publicada no Claude).
+
+## Conectar as contas (APIs oficiais)
+
+A pasta `sync/` tem o script `sync.py`, que lê o Instagram (API do Instagram com login do Instagram) e o TikTok (Display API) e gera `pami-sync.json`. No Estúdio Social: Analisador → Sincronizar contas. Passo a passo em [`sync/COMO-CONECTAR.md`](sync/COMO-CONECTAR.md).

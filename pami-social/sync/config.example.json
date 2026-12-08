@@ -1,0 +1,12 @@
+{
+  "instagram": {
+    "access_token": "COLE_AQUI_O_TOKEN_GERADO_NO_PAINEL_DA_META",
+    "token_atualizado_em": "",
+    "versao_api": "v23.0"
+  },
+  "tiktok": {
+    "client_key": "COLE_AQUI_O_CLIENT_KEY",
+    "client_secret": "COLE_AQUI_O_CLIENT_SECRET",
+    "redirect_uri": "https://SITE-DA-PAMI.com.br/"
+  }
+}

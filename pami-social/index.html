@@ -82,6 +82,7 @@ th{font-size:13px;color:var(--mut);font-weight:700}th button{all:unset;cursor:po
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;z-index:60}
 #toast button{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;cursor:pointer;min-height:36px}
 .empty{padding:28px;text-align:center;color:var(--mut)}
+label.b:focus-within{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 section.view{animation:fi .35s ease}@keyframes fi{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){section.view{animation:none}}
@@ -116,6 +117,8 @@ section.view{animation:fi .35s ease}@keyframes fi{from{opacity:0;transform:trans
 <div class="ctrl"><button class="b" id="cGo">Analisar</button><button class="b g" id="cAi" hidden>Melhorar com IA</button></div></div>
 <div class="card"><h3 id="cScore">Resultado</h3><ul class="chk" id="cOut"><li><span></span><span class="sub">Cole um texto e clique em Analisar.</span></li></ul><div id="cAiOut" class="msg a" style="margin-top:12px" hidden></div></div></div>
 
+<div class="card" style="margin-top:22px"><h3>Sincronizar contas (APIs oficiais)</h3><p class="sub" style="max-width:75ch">Rode o script <code>sync.py</code> no seu computador e envie aqui o arquivo <code>pami-sync.json</code> que ele gera. Posts que já existem são atualizados (o pilar que você escolheu é mantido); posts novos entram com pilar detectado automaticamente.</p>
+<div class="ctrl"><label class="b" style="display:inline-flex;align-items:center;color:var(--bg);position:relative">Escolher pami-sync.json<input id="syF" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><span class="sub" id="syMsg"></span></div></div>
 <h2 style="margin-top:32px">Seus posts</h2>
 <div class="ctrl"><input id="q" type="search" placeholder="Buscar por título ou pilar" style="max-width:320px"><div class="seg" id="tPlat"><button data-v="all">Tudo</button><button data-v="ig">Instagram</button><button data-v="tt">TikTok</button></div><span class="sub" id="tCount"></span></div>
 <div class="scroll"><table class="stack" id="tbl"></table></div><div class="ctrl"><button class="b g sm" id="more" hidden>Mostrar mais</button></div>
@@ -211,7 +214,7 @@ const dbDel=(k,id)=>{if(dbOk)enq(()=>col(k).doc(id).delete())};
 const dbCfg=()=>{if(dbOk)enq(()=>db.collection('data/users/'+uidv).doc('cfg').set(S.cfg))};
 function status(t){const e=$('#st');e.textContent=t;e.classList.toggle('demo',isDemo)}
 function leaveDemo(){if(isDemo){isDemo=false;S={posts:[],seg:[],cfg:{...S.cfg}}}}
-function setStatus(){status(isDemo?'Dados de exemplo':dbOk?'Salvo na sua conta':'Salvo neste navegador');$('#demoNote').hidden=!isDemo}
+function setStatus(){const ls=S.cfg&&S.cfg.lastSync?' · sincronizado '+fdate(S.cfg.lastSync.slice(0,10)):'';status((isDemo?'Dados de exemplo':dbOk?'Salvo na sua conta':'Salvo neste navegador')+ls);$('#demoNote').hidden=!isDemo}
 (async()=>{const C=window.claude;if(!C||!C.use)return setStatus();
  try{db=await C.use('db');const u=await C.use('user');if(!db||!u)return setStatus();uidv=await u.id();if(!uidv)return setStatus();
   const got={},timer=setTimeout(()=>{if(!dbOk)setStatus()},10000);
@@ -309,7 +312,7 @@ const COLS=[['date','Data'],['title','Post'],['fmt','Formato'],['pilar','Pilar']
 function renderTbl(){scores();const q=T.q.toLowerCase();let ps=S.posts.filter(p=>(T.plat=='all'||p.plat==T.plat)&&(!q||(p.title+' '+p.pilar+' '+p.fmt).toLowerCase().includes(q)));
  const v=p=>T.sort=='er'?(R(p)?inter(p)/R(p):0):T.sort=='reach'?R(p):p[T.sort]??-1;ps.sort((a,b)=>(v(a)>v(b)?1:v(a)<v(b)?-1:0)*T.dir);
  $('#tCount').textContent=ps.length+' posts';$('#more').hidden=ps.length<=T.lim;
- $('#tbl').innerHTML=ps.length?`<thead><tr>${COLS.map(c=>`<th class="${c[2]?'n':''}"><button data-s="${c[0]}">${c[1]}${T.sort==c[0]?(T.dir>0?' ↑':' ↓'):''}</button></th>`).join('')}<th></th></tr></thead><tbody>${ps.slice(0,T.lim).map(p=>`<tr><td style="white-space:nowrap">${fdate(p.date)}<div class="sub">${p.hour??'–'}h</div></td><td><span class="tag ${p.plat}">${PN[p.plat]}</span> ${esc(p.title)}</td><td>${esc(p.fmt)}</td><td>${esc(p.pilar)}</td><td class="n">${fn(R(p))}</td><td class="n">${R(p)?pc(inter(p)/R(p)):'–'}</td><td class="n">${fn(p.saves)}</td><td class="n">${fn(p.shares)}</td><td class="n">${fn(p.follows)}</td><td class="n">${scB(p._s)}</td><td style="white-space:nowrap"><button class="b g sm" data-e="${esc(p.id)}">Editar</button> <button class="b g sm" data-d="${esc(p.id)}">Excluir</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Nenhum post ainda. Adicione abaixo ou importe um CSV.</td></tr></tbody>';
+ $('#tbl').innerHTML=ps.length?`<thead><tr>${COLS.map(c=>`<th class="${c[2]?'n':''}"><button data-s="${c[0]}">${c[1]}${T.sort==c[0]?(T.dir>0?' ↑':' ↓'):''}</button></th>`).join('')}<th></th></tr></thead><tbody>${ps.slice(0,T.lim).map(p=>`<tr><td style="white-space:nowrap">${fdate(p.date)}<div class="sub">${p.hour??'–'}h</div></td><td><span class="tag ${p.plat}">${PN[p.plat]}</span> ${esc(p.title)}${/^https:\/\//.test(p.link||'')?` <a href="${esc(p.link)}" target="_blank" rel="noopener" class="sub">abrir</a>`:''}</td><td>${esc(p.fmt)}</td><td>${esc(p.pilar)}</td><td class="n">${fn(R(p))}</td><td class="n">${R(p)?pc(inter(p)/R(p)):'–'}</td><td class="n">${fn(p.saves)}</td><td class="n">${fn(p.shares)}</td><td class="n">${fn(p.follows)}</td><td class="n">${scB(p._s)}</td><td style="white-space:nowrap"><button class="b g sm" data-e="${esc(p.id)}">Editar</button> <button class="b g sm" data-d="${esc(p.id)}">Excluir</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Nenhum post ainda. Adicione abaixo ou importe um CSV.</td></tr></tbody>';
  const sg=[...S.seg].sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
  $('#segT').innerHTML=sg.length?`<thead><tr><th>Data</th><th>Rede</th><th class="n">Seguidores</th><th></th></tr></thead><tbody>${sg.map(x=>`<tr><td>${fdate(x.date)}</td><td><span class="tag ${x.plat}">${PN[x.plat]}</span></td><td class="n">${nf.format(x.n)}</td><td><button class="b g sm" data-ds="${esc(x.id)}">Excluir</button></td></tr>`).join('')}</tbody>`:'';
  const f=$('#cf');f.hIg.value=S.cfg.hIg||'';f.hTt.value=S.cfg.hTt||'';f.gIg.value=S.cfg.gIg||'';f.gTt.value=S.cfg.gTt||'';
@@ -337,6 +340,17 @@ $('#clearDemo').onclick=e=>{if(e.target.dataset.c!='1'){e.target.dataset.c='1';e
  S.posts.forEach(p=>!isDemo&&dbDel('posts',p.id));S.seg.forEach(x=>!isDemo&&dbDel('seg',x.id));isDemo=false;S={posts:[],seg:[],cfg:S.cfg};e.target.dataset.c='';e.target.textContent='Começar do zero';commit();toast('Tudo limpo — pronto para os seus dados')};
 $('#cpJson').onclick=async()=>{try{await navigator.clipboard.writeText($('#jsonOut').value);toast('Backup copiado')}catch(e){$('#jsonOut').select();toast('Selecione e copie o texto')}};
 $('#rsJson').onclick=()=>{try{const j=JSON.parse($('#jsonIn').value);if(!Array.isArray(j.posts))throw 0;leaveDemo();S={posts:j.posts.map(p=>({...p,id:p.id||uid()})),seg:(j.seg||[]).map(x=>({...x,id:x.id||uid()})),cfg:j.cfg||S.cfg};S.posts.forEach(p=>dbSet('posts',p));S.seg.forEach(x=>dbSet('seg',x));dbCfg();commit();toast('Backup restaurado')}catch(e){toast('Backup inválido')}};
+
+/* sincronização das APIs oficiais */
+const nt=t=>norm(t||'').slice(0,25);
+function mergeSync(j){if(!j||j.fonte!='pami-sync'||!Array.isArray(j.posts))throw 0;leaveDemo();let nw=0,up=0;
+ for(const q of j.posts){if(!q||!q.id||!['ig','tt'].includes(q.plat))continue;
+  const ex=S.posts.find(p=>p.id==q.id||(q.ext&&p.ext==q.ext))||S.posts.find(p=>!p.ext&&p.plat==q.plat&&p.date==q.date&&nt(p.title)==nt(q.title));
+  if(ex){for(const[k,v]of Object.entries(q))if(v!=null&&k!='id'&&k!='pilar')ex[k]=v;dbSet('posts',ex);up++}
+  else{const o={pilar:autoPil(q.title),ret:null};for(const[k,v]of Object.entries(q))o[k]=v==null?(['views','reach','likes','comments','shares','saves','follows'].includes(k)?0:null):v;o.id=String(q.id);S.posts.push(o);dbSet('posts',o);nw++}}
+ for(const x of j.seg||[]){if(!x||!x.id||!['ig','tt'].includes(x.plat)||!(x.n>=0))continue;const i=S.seg.findIndex(y=>y.id==x.id);const o={id:String(x.id),plat:x.plat,date:String(x.date),n:+x.n};if(i>=0)S.seg[i]=o;else S.seg.push(o);dbSet('seg',o)}
+ S.cfg.lastSync=String(j.gerado_em||'');if(dbOk)dbCfg();return{nw,up}}
+$('#syF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=mergeSync(JSON.parse(await f.text()));commit();$('#syMsg').textContent=`${r.nw} posts novos, ${r.up} atualizados.`;toast('Contas sincronizadas')}catch(err){$('#syMsg').textContent='Arquivo inválido: envie o pami-sync.json gerado pelo script.'}e.target.value=''};
 
 /* importação CSV */
 const MAP={date:['data','date','publicado','publishtime','datadepublicacao','postdate','horariodepublicacao','createtime'],hour:['hora','hour'],plat:['plataforma','platform','rede'],fmt:['formato','format','tipo','type','posttype','tipodepublicacao'],title:['titulo','title','legenda','caption','descricao','description','videotitle','texto'],pilar:['pilar','pillar','tema','categoria'],views:['views','visualizacoes','plays','videoviews','reproducoes','impressoes','impressions','totalplays'],reach:['alcance','reach','contasalcancadas'],likes:['curtidas','likes','gostei'],comments:['comentarios','comments'],shares:['compartilhamentos','shares','envios'],saves:['salvamentos','saves','favoritos','favorites','salvos'],follows:['seguidores','follows','novosseguidores','seguidoresganhos','newfollowers','seguimentos'],ret:['retencao','retention','averagewatchedpercentage','porcentagemassistida','assistiuvideocompleto']};
